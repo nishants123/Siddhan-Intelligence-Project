@@ -7,6 +7,9 @@ This project demonstrates how to provision AWS infrastructure using Terraform an
 The infrastructure is created using Infrastructure as Code (IaC), and the deployment process is fully automated. Once code is pushed to the `master` branch, GitHub Actions validates the Terraform configuration, provisions or updates the infrastructure, and deploys the website to an EC2 instance running Nginx.
 
 ---
+Live Demo:
+
+http://13.204.143.193
 
 ## Architecture
 
