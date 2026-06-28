@@ -9,7 +9,7 @@ The infrastructure is created using Infrastructure as Code (IaC), and the deploy
 ---
 Live Demo:
 
-http://13.204.143.193
+http://13.233.96.247
 
 ## Architecture
 
