@@ -180,6 +180,8 @@ terraform show
 ssh -i <path-to-private-key> ubuntu@<public-ip>
 ```
 
+
+
 ## Notes
 
 - The deployment uses the default VPC and does not create a custom VPC.
