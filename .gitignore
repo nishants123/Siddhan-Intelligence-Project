@@ -1,0 +1,14 @@
+# Terraform state and local runtime files
+*.tfstate
+*.tfstate.*
+.terraform/
+crash.log
+crash.*.log
+terraform.tfvars.backup
+
+# Editor and OS files
+.vscode/
+.DS_Store
+Thumbs.db
+
+*.pem
