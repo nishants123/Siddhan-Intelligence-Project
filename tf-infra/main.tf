@@ -25,7 +25,6 @@ resource "tls_private_key" "deploy" {
   }
 }
 
-
 resource "aws_key_pair" "deploy" {
   key_name_prefix = var.key_name != "" ? var.key_name : "terraform-deploy-key-"
   public_key      = tls_private_key.deploy.public_key_openssh
@@ -35,7 +34,6 @@ resource "aws_key_pair" "deploy" {
     ignore_changes        = [public_key]
   }
 }
-
 
 resource "aws_instance" "web_server" {
   ami                         = var.AMI_ID != "" ? var.AMI_ID : "ami-0bc7aabcf58d1e02a"

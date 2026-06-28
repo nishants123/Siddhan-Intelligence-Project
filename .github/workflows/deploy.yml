@@ -9,6 +9,7 @@ on:
 
 jobs:
   deploy:
+    name: Deploy to AWS
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
 
@@ -22,21 +23,21 @@ jobs:
       AWS_REGION: ${{ secrets.AWS_REGION }}
 
     steps:
-      - name: Checkout Repository
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set Up Terraform
+      - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.9.8"
 
-      - name: Initialize Terraform
+      - name: Terraform Init
         run: terraform init -input=false
 
-      - name: Apply Terraform
+      - name: Terraform Apply
         run: terraform apply -auto-approve
 
-      - name: Get Terraform Outputs
+      - name: Fetch Terraform Outputs
         id: tf_outputs
         run: |
           echo "public_ip=$(terraform output -raw public_ip)" >> $GITHUB_OUTPUT
@@ -44,46 +45,50 @@ jobs:
           terraform output -raw private_key > ~/.ssh/ec2_key
           chmod 600 ~/.ssh/ec2_key
 
-      - name: Wait for Nginx to be Ready
+      - name: Wait for server to be ready
         env:
           EC2_HOST: ${{ steps.tf_outputs.outputs.public_ip }}
         run: |
-          echo "Waiting for EC2 and Nginx..."
+          echo "Waiting for EC2 and Nginx to be ready..."
+
           for i in {1..20}; do
             if ssh -i ~/.ssh/ec2_key \
               -o StrictHostKeyChecking=no \
               -o ConnectTimeout=5 \
-              ec2-user@$EC2_HOST \
-              "systemctl is-active --quiet nginx"; then
-              echo "Nginx is running!"
+              ec2-user@$EC2_HOST "systemctl is-active --quiet nginx"; then
+              echo "Server is ready!"
               exit 0
             fi
-            echo "Attempt $i/20 - waiting 15 seconds..."
+            echo "Attempt $i/20 failed, retrying in 15 seconds..."
             sleep 15
           done
-          echo "Timed out waiting for Nginx."
+
+          echo "Server did not become ready in time."
           exit 1
 
-      - name: Deploy Website to EC2
+      - name: Deploy website
         env:
           EC2_HOST: ${{ steps.tf_outputs.outputs.public_ip }}
         run: |
           sudo apt-get update -y
           sudo apt-get install -y rsync
 
+          # Fix ownership of nginx html directory
           ssh -i ~/.ssh/ec2_key \
             -o StrictHostKeyChecking=no \
             ec2-user@$EC2_HOST \
             "sudo chown -R ec2-user:ec2-user /usr/share/nginx/html"
 
+          # Sync website files to EC2
           rsync -az \
             -e "ssh -i ~/.ssh/ec2_key -o StrictHostKeyChecking=no" \
             ../App/ \
             ec2-user@$EC2_HOST:/usr/share/nginx/html/
 
+          # Restart nginx to apply changes
           ssh -i ~/.ssh/ec2_key \
             -o StrictHostKeyChecking=no \
             ec2-user@$EC2_HOST \
             "sudo systemctl restart nginx"
 
-          echo "Deployment completed successfully!"
+          echo "Website deployed successfully!"

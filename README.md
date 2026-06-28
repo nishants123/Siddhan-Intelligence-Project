@@ -1,192 +1,273 @@
 # Siddhan Intelligence Project
 
-This repository contains a static website and Terraform infrastructure for deploying it to an EC2 instance running Nginx on AWS.
+## Overview
 
-## Repository structure
+This project demonstrates how to provision AWS infrastructure using Terraform and automate the deployment of a static website with GitHub Actions.
 
-- `App/` - Static website files (HTML, CSS) served by Nginx
-- `tf-infra/` - Terraform configuration for AWS infrastructure provisioning
-- `.github/workflows/` - GitHub Actions CI/CD workflows for automated deployment
+The infrastructure is created using Infrastructure as Code (IaC), and the deployment process is fully automated. Once code is pushed to the `master` branch, GitHub Actions validates the Terraform configuration, provisions or updates the infrastructure, and deploys the website to an EC2 instance running Nginx.
 
-## Infrastructure overview
+---
 
-The Terraform configuration provisions the following AWS resources:
+## Architecture
 
-- **EC2 Instance**: Amazon Linux 2023 instance (t2.nano) with Nginx web server installed and started automatically
-- **Security Group**: Allows inbound traffic on SSH (port 22) and HTTP (port 80); all outbound traffic allowed
-- **IAM Role & Policy**: EC2 instance profile with basic permissions to describe EC2 instances
-- **SSH Key Pair**: Auto-generated ED25519 key pair for EC2 access
-- **Networking**: Instance deployed with public IP address in the default VPC
+```
+GitHub Repository
+        │
+        ▼
+GitHub Actions (CI)
+Terraform Validate & Format
+        │
+        ▼
+GitHub Actions (CD)
+Terraform Apply
+        │
+        ▼
+AWS EC2 Instance
+(Amazon Linux 2023 + Nginx)
+        ▲
+        │
+SSH + Rsync
+        │
+Static Website
+```
 
-### Terraform Files in `tf-infra/`
+---
 
-- `main.tf` - Provider configuration, EC2 instance, and SSH key pair generation
-- `variables.tf` - Variable definitions with defaults for AWS region, AMI, instance type, and naming
-- `terraform.tfvars` - Environment-specific variable values (ap-south-1 region, t2.nano instance)
-- `Security_groups.tf` - Security group with SSH (22) and HTTP (80) ingress rules
-- `iam.tf` - IAM role, policy, and instance profile for EC2 access
-- `outputs.tf` - Outputs for instance ID, public IP, URL, key name, and private SSH key
+## Project Structure
 
-## CI/CD Workflows
+```
+.
 
-### Terraform CI (`terraform.yml`)
-Runs on every push to the `master` branch:
-- **Terraform Init**: Initializes Terraform working directory
-- **Format Check**: Validates code formatting with `terraform fmt -check`
-- **Validate**: Runs `terraform validate` to check configuration syntax
-- Requires: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` (GitHub secrets)
+├── App/
 
-### Terraform CD (`deploy.yml`)
-Automatically runs after successful CI completion:
-- **Terraform Apply**: Provisions infrastructure with auto-approval
-- **Extract Outputs**: Retrieves EC2 public IP and private SSH key
-- **Wait for Nginx**: Polls the EC2 instance until Nginx is running (20 retries, 15-second intervals)
-- **Deploy Website**: Syncs website files from `App/` to `/usr/share/nginx/html` on EC2
-- **Restart Nginx**: Restarts the web server to serve the latest website
+│   ├── index.html
 
-### GitHub Secrets Required
-Set these in your repository settings → Secrets and variables → Actions:
-- `AWS_ACCESS_KEY_ID` - AWS IAM access key
-- `AWS_SECRET_ACCESS_KEY` - AWS IAM secret access key
-- `AWS_REGION` - Target AWS region (e.g., `ap-south-1`)
+│   └── style.css
 
-## Technology Stack
+├── tf-infra/
 
-- **Frontend**: HTML5, CSS3 with gradient backgrounds and animations
-- **Web Server**: Nginx
-- **Cloud Infrastructure**: AWS EC2, Security Groups, IAM
-- **Infrastructure as Code**: Terraform (v1.9.0+)
-- **Providers**: AWS (v6.45.0+), TLS (v4.0+)
-- **CI/CD**: GitHub Actions with automated workflows
+│   ├── .terraform/
 
-## Features
+│   ├── .terraform.lock.hcl
 
-- **Static Website**: Responsive design with navigation, hero section, services showcase, and contact form
-- **Automated Infrastructure**: Infrastructure provisioned and managed entirely through Terraform
-- **SSH Access**: Auto-generated ED25519 key pair for secure EC2 access
-- **Lifecycle Management**: Terraform lifecycle rules for safe resource creation and destruction
-- **Preconditions & Postconditions**: Terraform validation to ensure instance type and public IP assignment
+│   ├── iam.tf
+
+│   ├── main.tf
+
+│   ├── outputs.tf
+
+│   ├── security_groups.tf
+
+│   ├── terraform.tfvars
+
+│   └── variables.tf
+
+├── .github/
+
+│   └── workflows/
+
+│       ├── deploy.yml
+
+│       └── terraform.yml
+
+├── aws_architecture.png
+
+├── .gitignore
+
+└── README.md
+```
+
+---
+
+## What This Project Creates
+
+Terraform provisions the following AWS resources:
+
+* EC2 instance
+* Security Group
+* IAM Role and Instance Profile
+* SSH key pair
+* Nginx installation using User Data
+
+Once the infrastructure is ready, GitHub Actions automatically deploys the website files to the EC2 instance.
+
+---
+
+## CI/CD Workflow
+
+### Continuous Integration (CI)
+
+The CI workflow runs whenever changes are pushed to the `master` branch.
+
+It performs the following checks:
+
+* Formats the Terraform code
+* Validates the Terraform configuration
+* Ensures the infrastructure code is ready before deployment
+
+### Continuous Deployment (CD)
+
+If the CI workflow completes successfully, the deployment workflow starts automatically.
+
+The deployment process:
+
+1. Initializes Terraform.
+2. Applies infrastructure changes.
+3. Retrieves the EC2 public IP and generated SSH key.
+4. Waits until the EC2 instance and Nginx are ready.
+5. Copies the website files using `rsync`.
+6. Restarts Nginx so the latest version of the website is served.
+
+---
 
 ## Prerequisites
 
-- Terraform >= 1.9.0
-- AWS CLI configured or AWS credentials available
-- Access to AWS account with EC2, VPC, and IAM permissions
+Before running the project, make sure you have:
 
-## Local Deployment
+* An AWS account
+* Terraform installed
+* Git installed
+* A GitHub repository with GitHub Actions enabled
 
-1. **Install Terraform** from [terraform.io](https://www.terraform.io/downloads)
+The following GitHub Secrets are required:
 
-2. **Configure AWS credentials** (choose one method):
-   
-   **Option A: Environment variables**
-   ```bash
-   export AWS_ACCESS_KEY_ID="your-access-key-id"
-   export AWS_SECRET_ACCESS_KEY="your-secret-access-key"
-   export AWS_REGION="ap-south-1"
-   ```
+* `AWS_ACCESS_KEY_ID`
+* `AWS_SECRET_ACCESS_KEY`
+* `AWS_REGION`
 
-   **Option B: AWS CLI configuration**
-   ```bash
-   aws configure
-   ```
+---
 
-3. **Navigate to Terraform directory**:
-   ```bash
-   cd tf-infra
-   ```
+## Running the Project
 
-4. **Initialize and deploy**:
-   ```bash
-   terraform init
-   terraform plan  # Review changes
-   terraform apply # Provision infrastructure
-   ```
+Navigate to the Terraform directory:
 
-5. **Access your website**: Use the `public_ip` output value from Terraform:
-   ```
-   http://<public-ip>
-   ```
-
-## Terraform Outputs
-
-After successful deployment, Terraform provides:
-
-- `instance_id` - ID of the created EC2 instance
-- `public_ip` - Public IP address of the instance
-- `instance_url` - URL to access the website (http://<public-ip>)
-- `key_name` - Name of the generated SSH key pair
-- `private_key` - Private SSH key (marked as sensitive)
-
-## Git ignore rules
-
-The repository uses [.gitignore](.gitignore) to avoid committing Terraform state files, local runtime files, and editor/OS-generated files.
-
-## Project Architecture
-
+```bash
+cd tf-infra
 ```
-Siddhan Intelligence Project
-├── App/                          (Static Website)
-│   ├── index.html               (Multi-section responsive webpage)
-│   └── style.css                (Gradient design with animations)
-│
-├── .github/
-│   └── workflows/                (GitHub Actions CI/CD)
-│       ├── terraform.yml        (CI: Validate & format check)
-│       └── deploy.yml           (CD: Apply & deploy website)
-│
-├── tf-infra/                     (Terraform Configuration)
-│   ├── main.tf                  (EC2 & SSH key setup)
-│   ├── variables.tf             (Variable definitions)
-│   ├── terraform.tfvars         (Environment values)
-│   ├── Security_groups.tf       (SSH/HTTP ingress rules)
-│   ├── iam.tf                   (IAM role & policy)
-│   └── outputs.tf               (Export values for reference)
-│
-└── README.md                     (This file)
 
-Deployment Flow:
-    Terraform Initialize
-           ↓
-    Create SSH Key Pair (ED25519)
-           ↓
-    Provision Security Group
-           ↓
-    Create IAM Role & Policy
-           ↓
-    Launch EC2 Instance (Amazon Linux 2023, t2.nano)
-           ↓
-    Install & Start Nginx
-           ↓
-    Serve Static Website
+Initialize Terraform:
+
+```bash
+terraform init
 ```
+
+Review the execution plan:
+
+```bash
+terraform plan
+```
+
+Create the infrastructure:
+
+```bash
+terraform apply
+```
+
+After the deployment completes, Terraform will display the public IP address of the EC2 instance. Open that IP address in your browser to access the website.
+
+To remove all created resources:
+
+```bash
+terraform destroy
+```
+
+---
+
+## Design Decisions
+
+A few design choices were made while building this project:
+
+* Terraform was used because it makes infrastructure easy to manage, version, and reproduce.
+* GitHub Actions was chosen to automate validation and deployment without requiring any manual steps.
+* Nginx was selected as the web server because it is lightweight, reliable, and well suited for hosting static websites.
+* Website deployment is handled using `rsync` over SSH since it efficiently transfers only changed files.
+* Nginx is installed automatically through EC2 User Data, so no manual server configuration is needed after the instance launches.
+* All AWS resources use `name_prefix` instead of fixed names so that resources can be safely replaced without naming conflicts.
+* The SSH key pair is auto-generated by Terraform using `tls_private_key` and retrieved at deploy time, so no manual key management is needed.
+
+---
+
+## Trade-offs Considered
+
+To keep the project simple and focused, a few trade-offs were made:
+
+* A single EC2 instance is used instead of a load-balanced or auto-scaled architecture.
+* Terraform state is stored locally. For a production environment, a remote backend such as Amazon S3 with DynamoDB locking would be a better choice.
+* SSH is used for deployment because it is straightforward to understand. In a production setup, AWS Systems Manager Session Manager could provide a more secure alternative.
+* SSH port 22 is open to all IPs (`0.0.0.0/0`). In a production environment this should be restricted to a known IP range.
+
+---
+
+## Cost Awareness
+
+The project is designed with cost in mind.
+
+* It uses a single `t2.nano` EC2 instance to keep compute costs low (~$4.75/month).
+* Only the required AWS resources are created.
+* No Application Load Balancer or Auto Scaling Group is used, which helps reduce costs.
+* Resources can be deleted at any time using:
+
+```bash
+terraform destroy
+```
+
+This helps avoid unnecessary AWS charges when the project is no longer needed.
+
+---
+
+## Features
+
+* Infrastructure as Code using Terraform
+* Automated CI/CD with GitHub Actions
+* Automatic EC2 provisioning
+* Automatic Nginx installation via User Data
+* Static website deployment using SSH and `rsync`
+* Security Group configuration
+* Terraform validation and formatting checks
+* Auto-generated SSH key pair — no manual key management needed
+
+---
+
+## Future Improvements
+
+Some improvements that could be added in the future include:
+
+* Remote Terraform state using Amazon S3 and DynamoDB
+* HTTPS support using AWS Certificate Manager
+* Route 53 custom domain
+* Application Load Balancer
+* Auto Scaling Group
+* Terraform modules for better reusability
+* Deployment using AWS Systems Manager instead of SSH
+
+---
 
 ## Useful Commands
 
 ```bash
-# Format Terraform files
 terraform fmt
-
-# Validate Terraform configuration
 terraform validate
-
-# Destroy all infrastructure
-cd tf-infra && terraform destroy
-
-# View current state
+terraform plan
+terraform apply
+terraform destroy
+terraform output
 terraform show
-
-# Get SSH access to the instance (after terraform apply)
-ssh -i <path-to-private-key> ubuntu@<public-ip>
 ```
 
+To connect to the EC2 instance manually:
 
+```bash
+ssh -i private_key.pem ec2-user@<public-ip>
+```
 
-## Notes
+---
 
-- The deployment uses the default VPC and does not create a custom VPC.
-- Update `tf-infra/terraform.tfvars` to change the region, instance type, AMI, or instance name.
-- The SSH key is auto-generated and stored in Terraform state. Save the `private_key` output securely if needed for manual SSH access.
-- Consider restricting SSH access (port 22) to your IP address instead of 0.0.0.0/0 for better security in production.
-- The website files in `App/` need to be deployed separately or integrated into the EC2 user data script for automatic deployment.
-- Terraform state files are sensitive and should be stored securely (e.g., using remote backend like S3 with encryption).
+## Cleanup
+
+To delete all AWS resources created by this project:
+
+```bash
+terraform destroy
+```
+
+Running this command ensures that no unnecessary AWS resources continue to incur charges.

@@ -1,3 +1,4 @@
+/* Reset everything - clean slate */
 * {
     margin: 0;
     padding: 0;
@@ -10,13 +11,14 @@ body {
     color: #333;
 }
 
+/* Keep content readable - max width so it doesn't stretch too wide */
 .container {
     max-width: 1200px;
     margin: 0 auto;
     padding: 0 20px;
 }
 
-/* Header & Navigation */
+/* Top navigation bar - purple gradient looks nice */
 header {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
@@ -38,6 +40,7 @@ header {
     font-weight: bold;
 }
 
+/* Navigation links spread out nicely */
 .nav-links {
     display: flex;
     list-style: none;
@@ -54,7 +57,7 @@ header {
     opacity: 0.8;
 }
 
-/* Hero Section */
+/* Big hero section to grab attention */
 .hero {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
@@ -74,6 +77,7 @@ header {
     animation: fadeInUp 0.8s ease;
 }
 
+/* Fade in from top animation */
 @keyframes fadeInDown {
     from {
         opacity: 0;
@@ -85,6 +89,7 @@ header {
     }
 }
 
+/* Fade in from bottom animation */
 @keyframes fadeInUp {
     from {
         opacity: 0;
@@ -96,7 +101,7 @@ header {
     }
 }
 
-/* Buttons */
+/* Buttons - clean and clickable */
 .btn {
     display: inline-block;
     padding: 12px 30px;
@@ -115,7 +120,7 @@ header {
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
 }
 
-/* About Section */
+/* About section - light gray background */
 .about {
     padding: 80px 0;
     background-color: #f8f9fa;
@@ -136,7 +141,7 @@ header {
     line-height: 1.8;
 }
 
-/* Services Section */
+/* Services/Features section */
 .services {
     padding: 80px 0;
 }
