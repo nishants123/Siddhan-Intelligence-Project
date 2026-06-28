@@ -1,0 +1,5 @@
+aws_region    = "ap-south-1"
+AMI_ID        = "ami-0bc7aabcf58d1e02a"
+instance_type = "t2.nano"
+instance_name = "EC2-Web-Server"
+key_name      = "terraform-deploy-key"
